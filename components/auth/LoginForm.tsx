@@ -2,19 +2,30 @@
 
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { useRouter } from 'next/navigation'
-import { FormEvent, useState } from 'react'
+import { FormEvent, useState, useEffect } from 'react'
 
 import type { Database } from '@/lib/database.types'
 
-export default function LoginForm() {
+interface LoginFormProps {
+  initialError?: string
+}
+
+export default function LoginForm({ initialError }: LoginFormProps) {
   const router = useRouter()
   const supabase = createClientComponentClient<Database>()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError || null)
   const [message, setMessage] = useState<string | null>(null)
+
+  // Handle initial error from URL params
+  useEffect(() => {
+    if (initialError) {
+      setError(decodeURIComponent(initialError))
+    }
+  }, [initialError])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -23,28 +34,48 @@ export default function LoginForm() {
       return
     }
 
+    // Prevent multiple simultaneous submissions
+    if (loading) {
+      return
+    }
+
     setLoading(true)
     setError(null)
     setMessage(null)
 
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email,
         password,
       })
 
       if (signInError) {
-        throw signInError
+        // Check for rate limit errors
+        const errorMessage = signInError.message?.toLowerCase() || ''
+        if (errorMessage.includes('rate limit') || errorMessage.includes('too many requests')) {
+          setError(
+            'Too many login attempts. Please wait a few minutes before trying again. If this persists, the rate limit will reset automatically.'
+          )
+        } else {
+          setError(signInError.message || 'Invalid email or password. Please try again.')
+        }
+        setLoading(false)
+        return
       }
 
-      setMessage('Signed in successfully. Redirecting…')
-      router.replace('/')
-      router.refresh()
+      // Only redirect if we have a session
+      if (data?.session) {
+        setMessage('Signed in successfully. Redirecting…')
+        // Use window.location for a clean redirect without multiple requests
+        window.location.href = '/'
+      } else {
+        setError('Sign in failed. Please try again.')
+        setLoading(false)
+      }
     } catch (authError) {
       const failureMessage =
         authError instanceof Error ? authError.message : 'Something went wrong. Please try again.'
       setError(failureMessage)
-    } finally {
       setLoading(false)
     }
   }

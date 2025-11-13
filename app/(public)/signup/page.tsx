@@ -3,18 +3,26 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import SignUpForm from '@/components/auth/SignUpForm'
+import { ENABLE_AUTH } from '@/lib/auth-config'
 import type { Database } from '@/lib/database.types'
 
 export default async function SignUpPage() {
+  // If auth is disabled, redirect to home
+  if (!ENABLE_AUTH) {
+    redirect('/')
+  }
+
   const cookieStore = await cookies()
   const supabase = createServerComponentClient<Database>({
     cookies: () => cookieStore as any,
   })
+  
+  // Use getUser() instead of getSession() - it's cached and more efficient
   const {
-    data: { session },
-  } = await supabase.auth.getSession()
+    data: { user },
+  } = await supabase.auth.getUser()
 
-  if (session) {
+  if (user) {
     redirect('/')
   }
 

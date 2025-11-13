@@ -3,18 +3,31 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import LoginForm from '@/components/auth/LoginForm'
+import { ENABLE_AUTH } from '@/lib/auth-config'
 import type { Database } from '@/lib/database.types'
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>
+}) {
+  // If auth is disabled, redirect to home
+  if (!ENABLE_AUTH) {
+    redirect('/')
+  }
+
+  const params = await searchParams
   const cookieStore = await cookies()
   const supabase = createServerComponentClient<Database>({
     cookies: () => cookieStore as any,
   })
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
 
-  if (session) {
+  // Use getUser() instead of getSession() - it's cached and more efficient
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (user) {
     redirect('/')
   }
 
@@ -25,7 +38,7 @@ export default async function LoginPage() {
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           Use the email and password you created for PriceLytics.
         </p>
-        <LoginForm />
+        <LoginForm initialError={params.error} />
       </div>
     </main>
   )

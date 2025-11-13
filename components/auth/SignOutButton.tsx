@@ -3,6 +3,7 @@
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { LogOut } from 'lucide-react'
 
 import type { Database } from '@/lib/database.types'
 
@@ -34,9 +35,10 @@ export default function SignOutButton() {
       type="button"
       onClick={() => void handleSignOut()}
       disabled={loading}
-      className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 transition hover:border-red-300 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-100 dark:hover:border-red-500 dark:hover:text-red-400 dark:focus:ring-offset-zinc-950"
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-black transition-colors hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {loading ? 'Signing out…' : 'Sign out'}
+      <LogOut className="h-5 w-5" />
+      <span>{loading ? 'Signing out…' : 'Sign Out'}</span>
     </button>
   )
 }

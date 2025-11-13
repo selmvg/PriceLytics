@@ -30,6 +30,11 @@ export default function SignUpForm() {
       return
     }
 
+    // Prevent multiple simultaneous submissions
+    if (loading) {
+      return
+    }
+
     setLoading(true)
     setError(null)
     setMessage(null)
@@ -44,18 +49,28 @@ export default function SignUpForm() {
       })
 
       if (signUpError) {
-        throw signUpError
+        // Check for rate limit errors
+        const errorMessage = signUpError.message?.toLowerCase() || ''
+        if (errorMessage.includes('rate limit') || errorMessage.includes('too many requests')) {
+          setError(
+            'Too many signup attempts. Please wait a few minutes before trying again. If this persists, the rate limit will reset automatically.'
+          )
+        } else {
+          setError(signUpError.message || 'Failed to create account. Please try again.')
+        }
+        setLoading(false)
+        return
       }
 
       setMessage('Check your email to confirm your account. You can sign in after verifying.')
       setEmail('')
       setPassword('')
       setConfirmPassword('')
+      setLoading(false)
     } catch (authError) {
       const failureMessage =
         authError instanceof Error ? authError.message : 'Something went wrong. Please try again.'
       setError(failureMessage)
-    } finally {
       setLoading(false)
     }
   }
